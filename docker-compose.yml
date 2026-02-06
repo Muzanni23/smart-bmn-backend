@@ -14,7 +14,7 @@ services:
       - DATABASE_URL=sqlite:///smart_bmn.db
     volumes:
       - ./backend/instance:/app/instance
-      - ./backend/static/uploads:/app/static/uploads
+      - ../frontend/static/uploads:/app/static/uploads
     depends_on:
       - ml_service
 

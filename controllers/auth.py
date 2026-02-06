@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, request, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from models import db
 from models.user import User
@@ -7,26 +7,46 @@ from flask_bcrypt import Bcrypt
 auth = Blueprint('auth', __name__)
 bcrypt = Bcrypt()
 
-@auth.route('/login', methods=['GET', 'POST'])
+@auth.route('/login', methods=['POST'])
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('main.dashboard'))
+        return jsonify({"message": "Already authenticated", "user": current_user.username}), 200
         
-    if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+    data = request.get_json()
+    if not data:
+        return jsonify({"error": "Missing JSON data"}), 400
         
-        user = User.query.filter_by(username=username).first()
-        if user and bcrypt.check_password_hash(user.password, password):
-            login_user(user)
-            return redirect(url_for('main.dashboard'))
-        else:
-            flash('Login gagal. Periksa username dan password.', 'danger')
-            
-    return render_template('login.html')
+    username = data.get('username')
+    password = data.get('password')
+    
+    user = User.query.filter_by(username=username).first()
+    if user and bcrypt.check_password_hash(user.password, password):
+        login_user(user)
+        return jsonify({
+            "message": "Login successful",
+            "user": {
+                "username": user.username,
+                "email": user.email,
+                "role": user.role
+            }
+        }), 200
+    else:
+        return jsonify({"error": "Login failed. Invalid username or password."}), 401
 
 @auth.route('/logout')
 @login_required
 def logout():
     logout_user()
-    return redirect(url_for('auth.login'))
+    return jsonify({"message": "Logout successful"}), 200
+
+@auth.route('/status')
+def status():
+    if current_user.is_authenticated:
+        return jsonify({
+            "authenticated": True,
+            "user": {
+                "username": current_user.username,
+                "role": current_user.role
+            }
+        }), 200
+    return jsonify({"authenticated": False}), 200

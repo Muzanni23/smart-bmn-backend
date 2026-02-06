@@ -28,11 +28,7 @@ bcrypt.init_app(app)
 app.register_blueprint(auth, url_prefix='/auth')
 app.register_blueprint(main)
 
-# Make datetime available in all templates for dynamic year
-import datetime
-@app.context_processor
-def inject_now():
-    return {'now': datetime.datetime.now()}
+# Removed template context processor as this is now API-only
 
 
 def create_dummy_data():
